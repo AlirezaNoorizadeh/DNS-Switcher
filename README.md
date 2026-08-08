@@ -25,7 +25,7 @@ An overview of DNS Switcher's interactive terminal user interface and its core c
 ### 🌟 Network Adapter & DNS Selection
 ```text
 ============================================================
-                       DNS Switcher v1.0
+                       DNS Switcher
 ============================================================
 
 Available Network Adapters:
@@ -58,18 +58,15 @@ dns-switcher.bat    # Standalone, zero-dependency Batch script for complete DNS 
 
 ### Installation & Execution
 
-#### Option 1: Direct Download
-
-1. Download the `dns-switcher.bat` file from the [Releases](https://www.google.com/search?q=../../releases) or clone the repository.
-2. Double-click `dns-switcher.bat` (it will automatically request Administrator privileges).
+#### Option 1: Direct Download (Recommended)
+1. Download the [dns-switcher.bat](https://raw.githubusercontent.com/AlirezaNoorizadeh/DNS-Switcher/main/dns-switcher.bat) script directly.
+2. Double-click `dns-switcher.bat` to run (it will automatically request Administrator privileges).
 
 #### Option 2: Clone via Git
-
 ```cmd
 git clone [https://github.com/AlirezaNoorizadeh/DNS-Switcher.git](https://github.com/AlirezaNoorizadeh/DNS-Switcher.git)
 cd DNS-Switcher
 dns-switcher.bat
-
 ```
 
 > **Note:** Administrator permissions are required to modify network adapter DNS settings. The script automatically prompts for UAC elevation upon launch.

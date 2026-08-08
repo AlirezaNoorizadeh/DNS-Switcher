@@ -3,10 +3,10 @@
 net session >nul 2>&1
 if %errorLevel% neq 0 (
     echo Requesting administrative privileges...
-    powershell -Command "Start-Process '%~f0' -Verb RunAs"
+    powershell -Command "Start-Process '%~f0' -Verb RunAs" 2>nul || exit /b
     exit /b
 )
-title DNS Switcher v1.0
+title DNS Switcher v1.1
 setlocal enabledelayedexpansion
 
 :: Define ANSI Colors
@@ -22,7 +22,7 @@ set "C_GRAY=%ESC%[90m"
 set "C_WHITE=%ESC%[97m"
 set "C_BOLD=%ESC%[1m"
 
-:: Parse DNS items dynamically from the DATA section below
+:: Parse DNS items dynamically from DATA section
 set dns_count=0
 for /f "tokens=1,2,3 delims=|" %%a in ('findstr /b "DATA:" "%~f0"') do (
     set "line=%%a"
@@ -35,16 +35,13 @@ for /f "tokens=1,2,3 delims=|" %%a in ('findstr /b "DATA:" "%~f0"') do (
 
 goto menu
 
-:: Function to show fixed Header
 :draw_header
 cls
 echo %C_CYAN%============================================================%C_RESET%
-echo %C_BOLD%%C_WHITE%                       DNS Switcher v1.0%C_RESET%
+echo %C_BOLD%%C_WHITE%                       DNS Switcher v1.1%C_RESET%
 echo %C_CYAN%============================================================%C_RESET%
 echo.
 exit /b
-
-:: ============================================================
 
 :menu
 call :draw_header
@@ -52,18 +49,17 @@ echo %C_YELLOW%Available Network Adapters:%C_RESET%
 echo %C_GRAY%--------------------------------------------%C_RESET%
 set net_count=0
 
+:: Fetch all adapters (including disconnected ones)
 for /f "tokens=*" %%a in ('powershell -NoProfile -Command "Get-NetAdapter | Select-Object -ExpandProperty Name"') do (
     set /a net_count+=1
     set "ifname!net_count!=%%a"
     
-    :: Get IP Address
     set "ip_status=None / Disconnected"
     for /f "tokens=2 delims=:" %%x in ('netsh interface ipv4 show address "%%a" 2^>nul ^| find "IP Address"') do (
         set "ip_str=%%x"
         for /f "tokens=*" %%z in ("!ip_str!") do set "ip_status=%%z"
     )
 
-    :: Get DNS status
     set "dns_mode=Unknown"
     set "dns_list="
     
@@ -111,9 +107,8 @@ set "net_choice="
 set /p net_choice="%C_YELLOW%Select adapter number:%C_RESET% "
 
 if "%net_choice%"=="0" goto exit
-if "%net_choice%"=="" goto invalid_adapter
+if "%net_choice%"==" " goto invalid_adapter
 
-:: Validate adapter selection
 set "selected_net="
 for /l %%i in (1,1,%net_count%) do (
     if "%net_choice%"=="%%i" set "selected_net=!ifname%%i!"
@@ -129,7 +124,6 @@ if "!selected_net!"=="" (
 
 :select_dns
 call :draw_header
-:: Fetch current settings for selected adapter
 set "sel_ip=None / Disconnected"
 for /f "tokens=2 delims=:" %%x in ('netsh interface ipv4 show address "%selected_net%" 2^>nul ^| find "IP Address"') do (
     set "ip_str=%%x"
@@ -170,7 +164,6 @@ echo.
 echo %C_YELLOW%Select DNS Server:%C_RESET%
 echo %C_GRAY%--------------------------------------------%C_RESET%
 
-:: Dynamic DNS Menu Generation
 for /l %%i in (1,1,%dns_count%) do (
     if "!dns_p[%%i]!"=="DHCP" (
         echo    %C_GREEN%%%i.%C_RESET% %C_WHITE%!dns_name[%%i]!%C_RESET%
@@ -189,17 +182,13 @@ set "dns_choice="
 set /p dns_choice="%C_YELLOW%Select DNS number (0-%dns_count%):%C_RESET% "
 
 if "%dns_choice%"=="0" goto menu
-if "%dns_choice%"=="" goto invalid_dns
 
-:: Validate DNS selection
 set "valid_dns=0"
 for /l %%i in (1,1,%dns_count%) do (
     if "%dns_choice%"=="%%i" set valid_dns=1
 )
 
-if %valid_dns%==1 (
-    goto apply_dns
-)
+if %valid_dns%==1 goto apply_dns
 
 :invalid_dns
 echo.
@@ -229,8 +218,10 @@ if errorlevel 1 (
     echo %C_RED%ERROR: Failed to apply DNS settings!%C_RESET% 
     echo %C_RED%Please make sure the script is running with Administrator privileges.%C_RESET%
 ) else (
+    ipconfig /flushdns >nul 2>&1
     echo.
     echo %C_GREEN%SUCCESS: !target_name! configured successfully for "%selected_net%".%C_RESET%
+    echo %C_GRAY%^> DNS Cache flushed successfully.%C_RESET%
 )
 
 echo.
@@ -256,5 +247,6 @@ DATA:Shecan DNS|185.51.200.2|178.22.122.100
 DATA:403 DNS|10.202.10.202|10.202.10.102
 DATA:Electrotm DNS|78.157.42.100|78.157.42.101
 DATA:Radar DNS|10.202.10.1|10.202.10.2
+DATA:vanillapp|194.146.68.68|194.146.68.66
 DATA:OpenDNS|208.67.222.222|208.67.220.220
 DATA:My New DNS|1.2.3.4|5.6.7.8
